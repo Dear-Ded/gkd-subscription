@@ -2,6 +2,34 @@
 
 本订阅的显著变更记录在此。版本号与订阅文件 `dist/gkd.json5` 内的 `version` 字段一致：由每日自动合并任务在内容发生变化时递增，无变化不升版。
 
+## [39] - 2026-12-03
+
+### 内容
+
+对照 v38（1120 应用 / 5140 规则组 / 7988 规则 / 16 全局组，2,899,723 字节），本版为 1125 应用 / 5147 规则组 / 7997 规则 / 16 全局组，订阅文件约 2.8 MB（2,903,459 字节）。例行合并，上游按各源已发布的 dist 拉取。未改自有层。局部广告、全屏广告、分段广告、功能类、通知提示、权限提示、评价提示默认仍是关闭的。开屏广告默认仍是开启的。本版没有新增默认开启的组。
+
+版本有变化的来源：
+
+- [Lin-arm](https://github.com/Lin-arm/GKD_subscription) v650 → v652。v652 dist（chore: 🚀v652，2026-12-02T15:13:12Z，commit 3fe3b342）1,413,452 字节，sha256 4b4b507ab9c8bbbb0dd6f9852a48b0df22cbe9859001be26fa829a5105ee5cca。v650 → v652 之间的提交：feat 橙啦 功能类-自动打卡（#519，eb649f4e）、feat 刺猬猫阅读 全屏广告-Sigmob[广告商]（#520，e249b953）、feat 刺猬猫阅读 功能类-自动关闭看视频领奖励（#520，a4a39e6a）、feat Sunri 全屏广告（89e51b6f）、fix 推特 分段广告-主页信息流广告（#518，5669476a）、fix 推特 功能类-自动显示可能的垃圾信息（#518，b1e15c07）、feat 粉笔四六级 功能类-每日自动[打卡]（#522，15b6317e）、feat 101围棋 更新提示（#530，172d72fe）、feat AIPro 通知提示-公告通知（#531，1771d7e9）。
+
+实际并入：
+
+- 粉笔四六级（`com.fenbi.android.yingyu`）新增「功能类-每日自动[打卡]」（序号 1，1 条）：每日自动打卡（快照 https://i.gkd.li/i/35741201，示例 https://e.gkd.li/02d8e303-d974-4ceb-a5f4-7a4148f96a53）。功能类默认关闭。
+- 101围棋（`com.pangqing.weiqi101app`）新增「更新提示」（序号 1，1 条）（快照 https://i.gkd.li/i/35743227）。更新提示默认关闭。
+- 橙啦（`com.xcgl.chengla`）新增「功能类-自动打卡」（序号 1，1 条）：自动打卡（快照 https://i.gkd.li/i/35687027，示例 https://e.gkd.li/255df8de-63bd-4b72-8997-694206b73be3）。功能类默认关闭。
+- Sunri（`com.xlkj.international.sunri`）新增「全屏广告」（序号 1，1 条）（快照 https://i.gkd.li/i/35695694，示例 https://e.gkd.li/d41f7e81-431f-4aa2-b524-4c034943ac57）。全屏广告默认关闭。
+- AIPro（`dulang.chatai.can`）新增「通知提示-公告通知」（序号 1，1 条）（快照 https://i.gkd.li/i/35746566，示例 https://e.gkd.li/26e56c0f-3a9c-4ce4-87dc-9ad45980d937）。通知提示默认关闭。
+- 刺猬猫阅读（`com.kuangxiangciweimao.novel`）新增「全屏广告-Sigmob[广告商]」（序号 9，2 条）（快照 https://i.gkd.li/i/35687946 / https://i.gkd.li/i/35688301 / https://i.gkd.li/i/35688041，示例 https://e.gkd.li/89a22351-7897-4ab2-8583-c5e84a6460d4 / https://e.gkd.li/454ff9fe-ba54-41ca-9e7e-7d1e5536d630）和「功能类-自动关闭看视频领奖励」（序号 10，1 条）（快照 https://i.gkd.li/i/35688580，示例 https://e.gkd.li/42091f52-373e-49dd-b445-e4979f2dfb5b）。全屏广告与功能类默认关闭。
+- X(推特)（`com.twitter.android`）「功能类-自动显示可能的垃圾信息」（序号 10）规则改写：由 1 条改为 2 条，改为点击「显示可能的垃圾信息」文本（快照 https://i.gkd.li/i/25461441 / https://i.gkd.li/i/35738279）。功能类默认关闭。
+
+未并入：
+
+- Lin-arm v651/v652 的 fix 推特「分段广告-主页信息流广告」未产生净变化：同名组底座已有，按优先级以底座为准。
+- Lin-arm 在 v652 之后提交的 feat 云成绩 开屏广告（#529，fa4e92e8）尚未进入已发布的 dist（v652），下次上游升版时再并入。
+- 守卫合计 2163 组，与 v38 持平（AIsouler 自用续订 150、Ling 38、GK-Lemon-D 11、火山虾 1568、YaChengMu 396）。
+
+其余十四个来源的版本与 v38 相同：AIsouler v406、奥怪 v89、甘霖 v72、梦念逍遥 v79、Mrlc v75、Adpro v90、九千院 v9、少年阿鲲 v131、言木七 v54、AIsouler 自用续订 v124、Ling v16、GK-Lemon-D v59、火山虾 v78、YaChengMu v156。
+
 ## [38] - 2026-12-01
 
 ### 内容
