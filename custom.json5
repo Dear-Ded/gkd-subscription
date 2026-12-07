@@ -217,6 +217,68 @@
         },
       ],
     },
+    {
+      id: 'com.zhihu.android',
+      name: '知乎',
+      groups: [
+        {
+          key: -1,
+          name: '开屏广告',
+          desc: '自有覆写。合并粒度是同 app 同名 group 高层整体取胜：底座 AIsouler v406 的开屏组只有 1 条通用规则（btn_skip 或 text*=跳过），Lin-arm v655 同 key 组里另两条变体规则（key 1 倒计时布局、key 2 互动开屏「扭一扭/摇一摇/第三方应用」）被整组丢弃，导致互动开屏偶尔跳不过。本层把三条规则并回一组，仍保持每启动最多点 1 次（actionMaximum:1）；规则原文与快照链接均照抄上游，未改选择器。',
+          enable: true,
+          matchTime: 10000,
+          actionMaximum: 1,
+          resetMatch: 'app',
+          priorityTime: 10000,
+          order: -10,
+          rules: [
+            {
+              key: 0,
+              name: '通用跳过',
+              desc: '底座 AIsouler v406 原规则。',
+              fastQuery: true,
+              excludeActivityIds: [
+                '.app.SearchActivity',
+                '.comment.ui.activity.CommentListActivity',
+                '.feature.short_container_feature.ui.ShortContainerHostActivity',
+              ],
+              matches:
+                '([vid="btn_skip"][visibleToUser=true]) || ([text*="跳过"][text.length<10][width<500 && height<300][visibleToUser=true])',
+              exampleUrls:
+                'https://e.gkd.li/e129aaa6-bf4f-4455-9242-a6779667d814',
+              snapshotUrls: [
+                'https://i.gkd.li/i/18221451',
+                'https://i.gkd.li/i/22714295',
+              ],
+              excludeSnapshotUrls: [
+                'https://i.gkd.li/i/18221225',
+                'https://i.gkd.li/i/23141429',
+                'https://i.gkd.li/i/24229324',
+              ],
+            },
+            {
+              key: 1,
+              name: '倒计时布局开屏',
+              desc: 'Lin-arm v655 原规则。show_layout 下的倒计时布局变体，无通用跳过按钮。',
+              matches:
+                'TextView[width<114 && height<67] - @View[clickable=true][visibleToUser=true][width<135] <3 FrameLayout[childCount=4][getChild(1).getChild(0).childCount=3] <2 FrameLayout[childCount=2][getChild(0).width=0] < [vid="show_layout"]',
+              snapshotUrls: [
+                'https://i.gkd.li/i/30968922',
+                'https://i.gkd.li/i/31332983',
+              ],
+            },
+            {
+              key: 2,
+              name: '互动开屏-扭一扭/摇一摇',
+              desc: 'Lin-arm v655 原规则。互动开屏（扭动手机/扭一扭/第三方应用跳转）没有文字跳过按钮，点可点击热区跳过。',
+              matches:
+                '@View[text=null][clickable=true][childCount=0][visibleToUser=true][width<200 && height<200] +(1,2) TextView[index=parent.childCount.minus(1)][childCount=0] <n FrameLayout[childCount>2][text=null][desc=null] >(n+6) [text*="第三方应用" || text*="扭动手机" || text*="点击或上滑" || text*="省钱好物" || text*="扭一扭"][visibleToUser=true]',
+              snapshotUrls: 'https://i.gkd.li/i/30968922',
+            },
+          ],
+        },
+      ],
+    },
   ],
   disable: [],
   // 不改点击选择器。合并时追加到这些全局组的每一条规则上：画面上有指纹/面容验证时整条不点。
