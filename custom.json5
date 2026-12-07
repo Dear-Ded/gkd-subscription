@@ -218,6 +218,39 @@
       ],
     },
     {
+      id: 'com.ss.android.ugc.aweme',
+      name: '抖音',
+      groups: [
+        {
+          key: -1,
+          name: '开屏广告',
+          desc: '自有覆写。15 个上游的抖音开屏组都只有 1 条通用 text*=跳过规则；字节互动开屏（扭一扭/摇一摇，无跳过节点）的选择器其实已在三条全局开屏组（全局 [0]/[3]/[12]）里，但全局组带 disableIfAppGroupMatch:"开屏广告"，抖音应用组同名且无 ignoreGlobalGroupMatch，导致全局互动规则对抖音全部停用。本层只加 ignoreGlobalGroupMatch:true 让全局开屏重新生效，规则本身照抄上游通用跳过（未改）；喜马拉雅已有同款先例。需手机实测新开屏是否跳过。',
+          enable: true,
+          ignoreGlobalGroupMatch: true,
+          matchTime: 10000,
+          actionMaximum: 1,
+          resetMatch: 'app',
+          priorityTime: 10000,
+          order: -10,
+          rules: [
+            {
+              key: 0,
+              name: '通用跳过',
+              desc: '上游通用规则原文（AIsouler 底座 / Lin-arm 等五家一致）。',
+              fastQuery: true,
+              excludeActivityIds: '.search.activity.SearchResultActivity',
+              matches:
+                '[text*="跳过"][text.length<10][width<500 && height<300][visibleToUser=true]',
+              exampleUrls:
+                'https://e.gkd.li/202942ce-259c-4b9d-b3b3-06afbac8145f',
+              snapshotUrls: 'https://i.gkd.li/i/13216121',
+              excludeSnapshotUrls: 'https://i.gkd.li/i/17811608',
+            },
+          ],
+        },
+      ],
+    },
+    {
       id: 'com.zhihu.android',
       name: '知乎',
       groups: [
@@ -274,6 +307,51 @@
               matches:
                 '@View[text=null][clickable=true][childCount=0][visibleToUser=true][width<200 && height<200] +(1,2) TextView[index=parent.childCount.minus(1)][childCount=0] <n FrameLayout[childCount>2][text=null][desc=null] >(n+6) [text*="第三方应用" || text*="扭动手机" || text*="点击或上滑" || text*="省钱好物" || text*="扭一扭"][visibleToUser=true]',
               snapshotUrls: 'https://i.gkd.li/i/30968922',
+            },
+          ],
+        },
+        {
+          key: 12,
+          name: '全屏广告-弹窗广告',
+          desc: '自有覆写。原组 4 条规则照抄（会员页弹窗/首页弹窗/会员页红包/创作者中心关闭）；补一条 LenorEric/GK-Lemon-D v59 的广告弹窗关闭规则（AdDialogActivity 专属活动 + 专属关闭 id，无误触风险；快照 https://i.gkd.li/i/24755227）。本组默认开启（上游原组即无 enable:false）。',
+          fastQuery: true,
+          rules: [
+            {
+              key: 0,
+              name: '会员页弹窗广告',
+              activityIds: 'com.zhihu.android.app.ui.activity.MainActivity',
+              matches: '[id="com.zhihu.android:id/dismiss"]',
+              snapshotUrls: 'https://i.gkd.li/i/12707676',
+            },
+            {
+              key: 1,
+              name: '首页弹窗广告',
+              activityIds: 'com.zhihu.android.app.ui.activity.AdAlphaVideoActivity',
+              matches: '[vid="tv_ad_close"]',
+              snapshotUrls: 'https://i.gkd.li/i/14648128',
+            },
+            {
+              key: 2,
+              name: '会员页红包弹窗',
+              activityIds: 'com.zhihu.android.app.ui.activity.MainActivity',
+              matches: '[id="com.zhihu.android:id/floating_close_btn"]',
+              snapshotUrls: 'https://i.gkd.li/i/12647421',
+            },
+            {
+              key: 3,
+              action: 'clickCenter',
+              activityIds: 'com.zhihu.android.creatorcenter.CreatorCenterHostActivity',
+              matches: 'View[text="关闭"] > @[visibleToUser=true][text="关闭"] <<n [vid="webview_bg"]',
+              snapshotUrls: 'https://i.gkd.li/i/14955183',
+            },
+            {
+              key: 4,
+              name: '广告弹窗关闭',
+              desc: 'LenorEric/GK-Lemon-D v59 原规则。AdDialogActivity 是广告弹窗专属活动，ad_dialog_close 是专属关闭 id。',
+              activityIds: 'com.zhihu.android.app.ui.activity.AdDialogActivity',
+              matches: '[id$="/ad_dialog_close"]',
+              fastQuery: true,
+              snapshotUrls: 'https://i.gkd.li/i/24755227',
             },
           ],
         },
