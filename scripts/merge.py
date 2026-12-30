@@ -454,6 +454,97 @@ def apply_custom_globals(global_groups, custom, stats):
     return global_groups
 
 
+# 2026-12-24 全量验证后补的默认关闭分类。GKD 分类按组名前缀捕获，分类开关
+# 覆盖单组开关：底座 11 类之外的组（定位提示/限时/持续/未分类/emoji 自动化等）
+# 此前不被任何分类捕获，单组 enable:true 的 130 组装完订阅就默认运行（含支付宝/
+# 快手/快手极速版的养鸡、看广告、签到领金币与系统权限自动允许）。补分类后这些
+# 组默认关闭，用户可在「规则类别」里整类打开。顺序固定，key 只在底座分类之后追加，
+# 不动已有分类 key，避免订阅者保存的分类开关错位。
+EXTRA_CATEGORIES = (
+    '未分类', '持续', '限时', '定位提示', '综合广告', '系统权限', '其它',
+    '弹窗', '首页', '功能来', '应用信息页', '快极', '去金币购', '逛街赚金币',
+    '运行脚本', '跳转ks时进打卡页',
+    '🤳', '📡', '🐤', '🎮', '📺', '🦆', '🌲', '⛳', '📆', '🌾', '⛪',
+    '🔍', '📘', '🧩', '💤', '🚶', '🍚', '📖', '📚', '🎁', '❗', '💰',
+    '🦜', '🐦', '🙋', '🧍', '🧧', '📢',
+)
+
+
+def apply_validation_optimizations(apps, global_groups, categories, stats):
+    """全量静态验证（2026-12-24）落地的三处优化，合并时统一施加：
+
+    1. 补默认关闭分类（见 EXTRA_CATEGORIES），并动态兜底未来上游新出现的
+       未捕获前缀（按组名 '-' 前段建类，enable:false），杜绝新组绕过分类默认运行。
+    2. 开屏广告分类 enable:true 会强制启用组内 enable:false 的组（作者明确
+       关掉的组，如虚假跳过按钮），这类组直接丢弃，不让分类开关替作者改主意。
+    3. 耗电：开屏组缺 matchTime 时补 10000（与 1570 组既有约定一致）、缺
+       actionMaximum 时补 2、缺 resetMatch 时补 'app'，避免整场会话持续匹配；
+       小程序开屏可在会话中途出现，不补。默认开启的全局组缺 matchTime 时补
+       10000，避免在每个应用里无界匹配。
+    """
+    cat_names = [c.get('name') for c in categories]
+    next_cat_key = (max([c.get('key', -1) for c in categories
+                         if isinstance(c.get('key', -1), int)]) + 1) if categories else 0
+
+    def add_category(name):
+        nonlocal next_cat_key
+        if name in cat_names:
+            return
+        categories.append({'key': next_cat_key, 'name': name, 'enable': False})
+        cat_names.append(name)
+        next_cat_key += 1
+        stats['categories_added'] += 1
+
+    for name in EXTRA_CATEGORIES:
+        add_category(name)
+    # 动态兜底：仍未被任何分类捕获的组，按 '-' 前段补默认关闭分类。
+    unknown_prefixes = set()
+    for app in apps:
+        for group in app.get('groups', []):
+            gname = group.get('name') or ''
+            if not any(gname.startswith(cn) for cn in cat_names if cn):
+                prefix = gname.split('-')[0].strip()
+                if prefix:
+                    unknown_prefixes.add(prefix)
+    for prefix in sorted(unknown_prefixes):
+        add_category(prefix)
+        stats['categories_dynamic'] += 1
+
+    splash_on = any(c.get('name') == '开屏广告' and c.get('enable')
+                    for c in categories)
+    for app in apps:
+        kept = []
+        for group in app.get('groups', []):
+            gname = group.get('name') or ''
+            if splash_on and gname.startswith('开屏广告') \
+                    and group.get('enable') is False:
+                stats['splash_disabled_dropped'] += 1
+                continue
+            if gname.startswith('开屏广告') and '小程序' not in gname:
+                has_mt = 'matchTime' in group or any(
+                    isinstance(r, dict) and 'matchTime' in r
+                    for r in iter_rules(group))
+                if not has_mt:
+                    group['matchTime'] = 10000
+                    stats['splash_matchtime_added'] += 1
+                    if 'actionMaximum' not in group:
+                        group['actionMaximum'] = 2
+                        stats['splash_actionmaximum_added'] += 1
+                    if 'resetMatch' not in group:
+                        group['resetMatch'] = 'app'
+                        stats['splash_resetmatch_added'] += 1
+            kept.append(group)
+        app['groups'] = kept
+
+    for group in global_groups:
+        if group.get('enable', True) and 'matchTime' not in group and not any(
+                isinstance(r, dict) and 'matchTime' in r
+                for r in iter_rules(group)):
+            group['matchTime'] = 10000
+            stats['global_matchtime_added'] += 1
+    return apps, global_groups, categories
+
+
 def stabilize_keys(apps, global_groups, prev_dist):
     """按上一版已发布 dist 固定组 key：同名组沿用旧 key，新组取未用过的最大 key+1。
 
@@ -635,6 +726,12 @@ def main():
     apps = apply_custom(apps, custom, custom_stats)
     global_groups = apply_custom_globals(global_groups, custom, custom_stats)
     global_groups = apply_global_excludes(global_groups, custom, custom_stats)
+    opt_stats = {'categories_added': 0, 'categories_dynamic': 0,
+                 'splash_disabled_dropped': 0, 'splash_matchtime_added': 0,
+                 'splash_actionmaximum_added': 0, 'splash_resetmatch_added': 0,
+                 'global_matchtime_added': 0}
+    apps, global_groups, categories = apply_validation_optimizations(
+        apps, global_groups, categories, opt_stats)
     apps, global_groups = stabilize_keys(apps, global_groups, prev_dist)
     apps.sort(key=lambda a: a['id'])
 
@@ -678,6 +775,10 @@ def main():
     assert len(gkeys) == len(set(gkeys)), 'global group key dup!'
     ggnames = [g.get('name') for g in chk.get('globalGroups', [])]
     assert len(ggnames) == len(set(ggnames)), 'global group name dup!'
+    cat_keys = [c.get('key') for c in chk.get('categories', [])]
+    assert len(cat_keys) == len(set(cat_keys)), 'category key dup!'
+    cat_names = [c.get('name') for c in chk.get('categories', [])]
+    assert len(cat_names) == len(set(cat_names)), 'category name dup!'
     assert chk.get('id') == SUB_ID and isinstance(chk.get('version'), int)
     n_groups, rules = count_rules(chk['apps'])
     state.update({'version': version, 'hash': digest,
@@ -689,7 +790,9 @@ def main():
                       'groups': n_groups, 'rules': rules,
                       'globalGroups': len(chk.get('globalGroups', [])),
                       'bytes': len(out_text.encode('utf-8')),
-                      'per_source': per_source, 'custom': custom_stats},
+                      'per_source': per_source, 'custom': custom_stats,
+                      'validation_opt': opt_stats,
+                      'categories': len(chk.get('categories', []))},
                      ensure_ascii=False, indent=1))
 
 
